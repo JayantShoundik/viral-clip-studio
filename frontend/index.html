@@ -193,25 +193,35 @@
             <button class="subtab-btn" data-subtab="selected">⚙ Edit</button>
           </div>
 
-          <!-- SFX SOUNDBOARD -->
+          <!-- SFX VAULT (SECTION-WISE) -->
           <div id="subtab-sfx" class="subtab-panel active">
             <div class="inspector-head-bar">
               <div>
-                <strong>Drop SFX at Playhead:</strong>
+                <strong>Drop SFX @ Playhead:</strong>
                 <span class="playhead-pill amber" id="sfxPlayheadLbl">0.0s</span>
               </div>
               <label class="inline-lbl">Vol
                 <input id="sfxDropVol" type="number" step="10" min="10" max="250" value="120" />%
               </label>
             </div>
-            <p class="hint-line">Tip: Neeche timeline pe click karke playhead lagao, phir <strong>+ Drop</strong> dabao. Baad me timeline se drag karke shift bhi kar sakte ho!</p>
 
+            <!-- Category Section Filter Pills -->
+            <div id="sfxCatPills" class="sfx-cat-pills"></div>
+
+            <!-- Search + Pixabay Pack Shortcut -->
+            <div class="sfx-search-row">
+              <input id="sfxSearch" type="text" placeholder="Search sound (fart, laugh, faah, boom...)" />
+              <a id="pixabayPackBtn" class="btn ghost tiny" href="https://pixabay.com/sound-effects/" target="_blank" rel="noopener" title="Open Pixabay pack for this section">Pixabay ↗</a>
+            </div>
+
+            <!-- Vault Batch Upload & Mic Record -->
             <div class="sfx-upload-row">
-              <label class="btn ghost small">
-                + Upload SFX (.mp3/.wav)
-                <input id="uploadSfxInput" type="file" accept="audio/*" hidden />
+              <select id="sfxUploadCat" class="tiny-select" title="Save uploaded SFX into section"></select>
+              <label class="btn accent tiny">
+                + Batch Add MP3/WAV
+                <input id="uploadSfxInput" type="file" accept="audio/*" multiple hidden />
               </label>
-              <button id="recordSfxBtn" class="btn danger ghost small">● Record SFX</button>
+              <button id="recordSfxBtn" class="btn danger ghost tiny">● Rec</button>
             </div>
             <div id="sfxStatus" class="status-line compact"></div>
 

@@ -2,6 +2,9 @@
 const state = {
   videos: [],
   sfx: [],
+  sfxCategories: [],
+  activeSfxCat: "All",
+  sfxSearch: "",
   voiceovers: [],
   exports: [],
   activeVideoId: null,
@@ -198,14 +201,16 @@ function setPlayerMode(mode) {
 
 // --- Load All Data ---
 async function loadAll() {
-  const [videos, sfx, voiceovers, exports] = await Promise.all([
+  const [videos, sfx, sfxCategories, voiceovers, exports] = await Promise.all([
     api("/api/videos"),
     api("/api/sfx"),
+    api("/api/sfx/categories"),
     api("/api/voiceovers"),
     api("/api/exports"),
   ]);
   state.videos = videos;
   state.sfx = sfx;
+  state.sfxCategories = sfxCategories;
   state.voiceovers = voiceovers;
   state.exports = exports;
 
@@ -869,28 +874,99 @@ window.addMomentClip = function (start, end, reason) {
   toast("Viral moment added!");
 };
 
-// --- SFX Soundboard ---
+// --- SFX Vault (Section-wise) ---
+function getCatMeta(catId) {
+  return state.sfxCategories.find((c) => c.id === catId) || { id: catId, label: catId, emoji: "🔊", pixabay: "https://pixabay.com/sound-effects/" };
+}
+
+function renderSfxControls() {
+  const pillsEl = $("#sfxCatPills");
+  const selEl = $("#sfxUploadCat");
+  const pixBtn = $("#pixabayPackBtn");
+  if (!pillsEl || !selEl) return;
+
+  const counts = { All: state.sfx.length };
+  for (const s of state.sfx) counts[s.tag] = (counts[s.tag] || 0) + 1;
+
+  const allPill = `<button class="cat-pill ${state.activeSfxCat === "All" ? "active" : ""}" onclick="setSfxCat('All')">All (${counts.All})</button>`;
+  pillsEl.innerHTML = allPill + state.sfxCategories.map((c) => {
+    const cnt = counts[c.id] || 0;
+    return `<button class="cat-pill ${state.activeSfxCat === c.id ? "active" : ""}" onclick="setSfxCat('${c.id}')">${c.emoji} ${escapeHtml(c.label)} (${cnt})</button>`;
+  }).join("");
+
+  const curUpload = selEl.value || (state.activeSfxCat !== "All" ? state.activeSfxCat : "Fart");
+  selEl.innerHTML = state.sfxCategories.map((c) =>
+    `<option value="${c.id}" ${c.id === curUpload ? "selected" : ""}>${c.emoji} ${escapeHtml(c.label)}</option>`
+  ).join("");
+
+  if (state.activeSfxCat !== "All") {
+    const m = getCatMeta(state.activeSfxCat);
+    pixBtn.href = m.pixabay;
+    pixBtn.textContent = `${m.label} Pack ↗`;
+  } else {
+    pixBtn.href = "https://pixabay.com/sound-effects/search/memes/";
+    pixBtn.textContent = "Pixabay ↗";
+  }
+}
+
+window.setSfxCat = function (catId) {
+  state.activeSfxCat = catId;
+  if (catId !== "All" && $("#sfxUploadCat")) $("#sfxUploadCat").value = catId;
+  renderSfxBoard();
+};
+
+window.moveSfxCat = async function (sfxId, newTag) {
+  try {
+    const updated = await api(`/api/sfx/${sfxId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tag: newTag }),
+    });
+    state.sfx = state.sfx.map((x) => x.id === sfxId ? updated : x);
+    renderSfxBoard();
+    toast(`Moved to ${newTag}`);
+  } catch (err) {
+    toast(err.message);
+  }
+};
+
 function renderSfxBoard() {
+  renderSfxControls();
   const board = $("#sfxBoard");
-  if (!state.sfx.length) {
-    board.innerHTML = `<p class="muted">No SFX files.</p>`;
+  const q = state.sfxSearch.trim().toLowerCase();
+  const filtered = state.sfx.filter((s) => {
+    const catOk = state.activeSfxCat === "All" || s.tag === state.activeSfxCat;
+    const qOk = !q || s.name.toLowerCase().includes(q) || (s.tag || "").toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+
+  if (!filtered.length) {
+    board.innerHTML = `<p class="muted small-msg" style="grid-column:1/-1;">Is section me koi matching sound nahi hai. <strong>+ Batch Add MP3/WAV</strong> se Pixabay se download ki hui sounds add karo!</p>`;
     return;
   }
-  board.innerHTML = state.sfx.map((s) => `
-    <div class="sfx-card">
-      <div class="sfx-card-head">
-        <div>
-          <div class="sfx-name">${escapeHtml(s.name)}</div>
-          <div class="muted" style="font-size:0.7rem;"><span class="badge amber">${escapeHtml(s.tag)}</span> ${fmtSec(s.duration)}</div>
+
+  board.innerHTML = filtered.map((s) => {
+    const m = getCatMeta(s.tag);
+    return `
+      <div class="sfx-card">
+        <div class="sfx-card-head">
+          <div style="min-width:0;">
+            <div class="sfx-name">${escapeHtml(s.name)}</div>
+            <div class="muted" style="font-size:0.69rem;display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:2px;">
+              <span class="badge amber">${m.emoji} ${escapeHtml(m.label)}</span>
+              <span>${fmtSec(s.duration)}</span>
+            </div>
+          </div>
+          ${!s.builtin ? `<button class="btn danger ghost tiny" onclick="deleteSfx('${s.id}')" title="Delete custom sound">✕</button>` : ""}
         </div>
-        ${!s.builtin ? `<button class="btn danger ghost tiny" onclick="deleteSfx('${s.id}')">✕</button>` : ""}
+        <div class="sfx-actions">
+          <button class="btn ghost tiny" onclick="playSfx('${encodeURIComponent(s.filename)}')" title="Preview sound">▶</button>
+          <button class="btn primary tiny" style="flex:1;" onclick="dropSfxAtPlayhead('${s.id}')">+ Drop @ PH</button>
+          ${!s.builtin ? `<select class="sfx-cat-sel" title="Move section" onchange="moveSfxCat('${s.id}', this.value)">${state.sfxCategories.map((c) => `<option value="${c.id}" ${c.id === s.tag ? "selected" : ""}>${c.emoji}</option>`).join("")}</select>` : ""}
+        </div>
       </div>
-      <div class="sfx-actions">
-        <button class="btn ghost tiny" onclick="playSfx('${encodeURIComponent(s.filename)}')" title="Preview sound">▶</button>
-        <button class="btn primary tiny" style="flex:1;" onclick="dropSfxAtPlayhead('${s.id}')">+ Drop @ PH</button>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 window.playSfx = function (filename) {
@@ -923,18 +999,31 @@ window.deleteSfx = async function (id) {
   saveDraft();
 };
 
+$("#sfxSearch").addEventListener("input", (e) => {
+  state.sfxSearch = e.target.value;
+  renderSfxBoard();
+});
+
 $("#uploadSfxInput").addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+  const files = [...(e.target.files || [])];
+  if (!files.length) return;
+  const tag = $("#sfxUploadCat").value || (state.activeSfxCat !== "All" ? state.activeSfxCat : "Custom");
   const fd = new FormData();
-  fd.append("file", file);
-  fd.append("name", file.name.replace(/\.[^.]+$/, ""));
-  fd.append("tag", "Custom");
+  for (const f of files) fd.append("files", f);
+  fd.append("tag", tag);
+  setStatus("#sfxStatus", `Uploading ${files.length} sound(s) into ${tag}...`);
   try {
-    const entry = await api("/api/sfx/upload", { method: "POST", body: fd });
-    state.sfx.unshift(entry);
-    renderSfxBoard();
-    setStatus("#sfxStatus", `Added: ${entry.name}`, "ok");
+    const res = await api("/api/sfx/upload-batch", { method: "POST", body: fd });
+    if (res.added?.length) {
+      state.sfx.unshift(...res.added);
+      state.activeSfxCat = tag;
+      renderSfxBoard();
+      setStatus("#sfxStatus", `Added ${res.count} sound(s) to ${tag}!`, "ok");
+      toast(`${res.count} SFX added to ${tag} vault`);
+    }
+    if (res.errors?.length) {
+      setStatus("#sfxStatus", `Added ${res.count}, skipped ${res.errors.length}`, "error");
+    }
     e.target.value = "";
   } catch (err) {
     setStatus("#sfxStatus", err.message, "error");
@@ -1008,15 +1097,16 @@ async function toggleRecord(mode, btnEl, statusSel) {
           setStatus(statusSel, err.message, "error");
         }
       } else {
-        const label = prompt("Name for this SFX sound?", "My Reaction") || "My Reaction";
+        const defaultTag = state.activeSfxCat !== "All" ? state.activeSfxCat : "Custom";
+        const label = prompt(`Name for this SFX (saves to ${defaultTag})?`, "My Reaction") || "My Reaction";
         fd.append("file", blob, "sfx.webm");
         fd.append("name", label);
-        fd.append("tag", "Recorded");
+        fd.append("tag", defaultTag);
         try {
           const entry = await api("/api/sfx/upload", { method: "POST", body: fd });
           state.sfx.unshift(entry);
           renderSfxBoard();
-          setStatus(statusSel, `Saved SFX: ${entry.name}`, "ok");
+          setStatus(statusSel, `Saved to ${defaultTag}: ${entry.name}`, "ok");
         } catch (err) {
           setStatus(statusSel, err.message, "error");
         }

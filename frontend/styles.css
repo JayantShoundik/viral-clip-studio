@@ -331,7 +331,27 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .playhead-pill.cyan { background: rgba(6, 182, 212, 0.22); color: #67e8f9; }
 .hint-line { font-size: 0.74rem; color: var(--muted); margin-bottom: 8px; line-height: 1.38; }
 
-.sfx-upload-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sfx-cat-pills {
+  display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 7px;
+}
+.cat-pill {
+  border: 1px solid var(--border); background: #0c0f16; color: var(--muted);
+  font-size: 0.69rem; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+  cursor: pointer; transition: 0.12s; white-space: nowrap;
+}
+.cat-pill:hover { color: #fff; border-color: #475569; }
+.cat-pill.active {
+  background: rgba(245, 158, 11, 0.22); border-color: var(--amber); color: #fde68a;
+}
+.sfx-search-row {
+  display: flex; gap: 6px; align-items: center; margin-bottom: 6px;
+}
+.sfx-search-row input { padding: 5px 9px; font-size: 0.78rem; }
+.sfx-upload-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sfx-cat-sel {
+  width: auto; padding: 2px 4px; font-size: 0.66rem; border-radius: 5px;
+  background: #0c0f16; color: #cbd5e1;
+}
 .sfx-grid {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-top: 6px;
 }

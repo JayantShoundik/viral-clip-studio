@@ -22,7 +22,7 @@ from media import (
     probe_media,
     render_timeline,
 )
-from sfx_gen import ensure_starter_sfx
+from sfx_gen import VAULT_CATEGORIES, ensure_starter_sfx
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -283,9 +283,75 @@ def api_detect_moments(video_id: str, req: DetectRequest) -> dict[str, Any]:
 
 # --- SFX Library ---
 
+class SfxPatchRequest(BaseModel):
+    name: str | None = None
+    tag: str | None = None
+
+
+@app.get("/api/sfx/categories")
+def list_sfx_categories() -> list[dict[str, Any]]:
+    return VAULT_CATEGORIES
+
+
 @app.get("/api/sfx")
 def list_sfx() -> list[dict[str, Any]]:
     return _read_json(SFX_META)
+
+
+@app.post("/api/sfx/upload-batch")
+async def upload_sfx_batch(
+    files: list[UploadFile] = File(...),
+    tag: str = Form("Custom"),
+) -> dict[str, Any]:
+    allowed = {".mp3", ".wav", ".m4a", ".ogg", ".webm", ".aac", ".flac"}
+    added = []
+    errors = []
+    items = _read_json(SFX_META)
+    clean_tag = (tag.strip() or "Custom")[:24]
+
+    for file in files:
+        ext = Path(file.filename or "sound.mp3").suffix.lower() or ".mp3"
+        if ext not in allowed:
+            errors.append(f"{file.filename}: unsupported format")
+            continue
+        sid = f"sfx_{uuid.uuid4().hex[:8]}"
+        out_path = SFX_DIR / f"{sid}{ext}"
+        with out_path.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+        try:
+            probe = probe_media(out_path)
+        except Exception as exc:
+            out_path.unlink(missing_ok=True)
+            errors.append(f"{file.filename}: {exc}")
+            continue
+        entry = {
+            "id": sid,
+            "name": Path(file.filename or "Custom SFX").stem.replace("_", " ").replace("-", " ").strip()[:60] or "Custom SFX",
+            "tag": clean_tag,
+            "filename": out_path.name,
+            "duration": round(float(probe.get("duration") or 0.0), 2),
+            "builtin": False,
+        }
+        items.insert(0, entry)
+        added.append(entry)
+
+    if added:
+        _write_json(SFX_META, items)
+    return {"added": added, "errors": errors, "count": len(added)}
+
+
+@app.patch("/api/sfx/{sfx_id}")
+def patch_sfx(sfx_id: str, req: SfxPatchRequest) -> dict[str, Any]:
+    items = _read_json(SFX_META)
+    target = next((x for x in items if x["id"] == sfx_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="SFX not found")
+    if req.name is not None and req.name.strip():
+        target["name"] = req.name.strip()[:60]
+    if req.tag is not None and req.tag.strip():
+        target["tag"] = req.tag.strip()[:24]
+    _write_json(SFX_META, items)
+    return target
 
 
 @app.post("/api/sfx/upload")

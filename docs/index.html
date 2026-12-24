@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viral Clip Studio v2 — Visual Guide &amp; Live Deploy</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">VC</div>
+      <div>
+        <h1>Viral Clip Studio <span class="ver-badge">v2</span></h1>
+        <p class="subtitle">Multi-Platform Clip · Merge · Mute/Duck · Meme SFX · Indian Dub</p>
+      </div>
+    </div>
+    <div class="top-stats">
+      <a class="btn ghost small" style="text-decoration:none;" href="https://github.com/JayantShoundik/viral-clip-studio" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      <a class="btn primary small" style="text-decoration:none;" href="https://render.com/deploy?repo=https://github.com/JayantShoundik/viral-clip-studio" target="_blank" rel="noopener">Deploy Live on Render ↗</a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div class="guide-hero card">
+      <div>
+        <span class="badge emerald">Visual Workflow Guide</span>
+        <h2 class="guide-title">Viral Clip Studio Kaise Use Karein? (5 Simple Steps)</h2>
+        <p class="muted" style="max-width:720px;margin-top:6px;">
+          China / Vietnam / YouTube ke bade video ko uthao → best moments cut &amp; merge karo → original sound mute/duck karo → apna Hindi dub &amp; funny SFX lagao → 9:16 Reels/Shorts export karo!
+        </p>
+      </div>
+    </div>
+
+    <div class="guide-flow">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-icon">📥</div>
+        <strong>Import Video</strong>
+        <span>Link paste ya MP4 upload</span>
+      </div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-icon">✂️</div>
+        <strong>Cut &amp; Merge</strong>
+        <span>Waveform / Viral Moments</span>
+      </div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-icon">🔇</div>
+        <strong>Mute / Duck</strong>
+        <span>Original sound 0–15%</span>
+      </div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-icon">🎙️🔊</div>
+        <strong>Dub + SFX</strong>
+        <span>Timeline pe drag &amp; drop</span>
+      </div>
+      <div class="flow-arrow">➜</div>
+      <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-icon">🚀</div>
+        <strong>9:16 Export</strong>
+        <span>Reels / Shorts ready MP4</span>
+      </div>
+    </div>
+
+    <div class="card section-gap">
+      <div class="card-head">
+        <div>
+          <h3>Visual Map: Timeline &amp; Sound Timing Kaise Set Karein</h3>
+          <p class="muted">Number type karne ki zarurat nahi — red playhead move karo aur SFX/Dub blocks ko seedha drag karo!</p>
+        </div>
+        <span class="badge amber">Exact Beat Sync</span>
+      </div>
+
+      <div class="guide-mock-tl">
+        <div class="mock-needle" style="left:41%;">
+          <span class="mock-needle-cap">4.2s Playhead</span>
+        </div>
+        <div class="mock-row">
+          <span class="mock-lbl">TIME</span>
+          <div class="mock-lane mock-ruler">
+            <span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span>
+          </div>
+        </div>
+        <div class="mock-row">
+          <span class="mock-lbl vid">VID</span>
+          <div class="mock-lane">
+            <div class="mock-block vid" style="left:0%;width:52%;">Clip #1 · Prank Start (5.2s)</div>
+            <div class="mock-block vid2" style="left:53%;width:45%;">Clip #2 · Twist! ⇄ Mirror (4.5s)</div>
+          </div>
+        </div>
+        <div class="mock-row">
+          <span class="mock-lbl dub">DUB</span>
+          <div class="mock-lane">
+            <div class="mock-block dub" style="left:8%;width:30%;">🎙 "Bhai ye dekho!" (3.0s)</div>
+            <div class="mock-block dub" style="left:58%;width:28%;">🎙 "Ohhh bhai!" (2.8s)</div>
+          </div>
+        </div>
+        <div class="mock-row">
+          <span class="mock-lbl sfx">SFX</span>
+          <div class="mock-lane">
+            <div class="mock-block sfx" style="left:41%;width:18%;">🔊 HAAA?! ↔ drag</div>
+            <div class="mock-block sfx" style="left:82%;width:16%;">🔊 Faat ↔ drag</div>
+          </div>
+        </div>
+        <div class="mock-row">
+          <span class="mock-lbl txt">TXT</span>
+          <div class="mock-lane">
+            <div class="mock-block txt" style="left:0%;width:42%;">T WAIT FOR THE END 😂</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="guide-callout-row">
+        <div class="callout-card">
+          <strong class="text-rose">1. Red Playhead Move Karo</strong>
+          <p class="muted">Time ruler pe click/drag karo jahan exact reaction ya joke ho (e.g. <code>4.2s</code>).</p>
+        </div>
+        <div class="callout-card">
+          <strong class="text-amber">2. SFX Drop &amp; Drag Karo</strong>
+          <p class="muted">SFX tab me <code>+ Drop @ PH</code> dabao → yellow block wahi lagega. Left/Right drag karke perfect timing milao.</p>
+        </div>
+        <div class="callout-card">
+          <strong class="text-emerald">3. Live Suno (Preview Final)</strong>
+          <p class="muted"><code>▶ Play Final</code> dabake video + apna dub + SFX + muted audio saath suno export se pehle!</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-two-col section-gap">
+      <div class="card">
+        <h3>Original Audio Mute / Auto-Duck Visual</h3>
+        <p class="muted" style="margin-bottom:12px;">Player ke neeche wala bar live preview aur final MP4 dono pe kaam karta hai.</p>
+        <div class="duck-demo">
+          <div class="duck-row">
+            <span class="duck-name">🔇 Mute 0%</span>
+            <div class="duck-bar-bg"><div class="duck-bar muted" style="width:2%;"></div></div>
+            <span class="muted">Full Hindi Dub</span>
+          </div>
+          <div class="duck-row">
+            <span class="duck-name">🔉 Minimal 15%</span>
+            <div class="duck-bar-bg"><div class="duck-bar minimal" style="width:18%;"></div></div>
+            <span class="muted">Best for Reactions</span>
+          </div>
+          <div class="duck-row">
+            <span class="duck-name">✨ Auto-Duck</span>
+            <div class="duck-bar-bg duck-wave">
+              <span style="height:75%;"></span><span style="height:78%;"></span>
+              <span class="dip" style="height:18%;"></span><span class="dip" style="height:16%;"></span><span class="dip" style="height:18%;"></span>
+              <span style="height:80%;"></span><span style="height:72%;"></span>
+            </div>
+            <span class="muted">Dips ONLY during Dub</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Keyboard Shortcuts Cheat-Sheet</h3>
+        <p class="muted" style="margin-bottom:12px;">Edit Studio me fast cutting aur timing ke liye:</p>
+        <div class="shortcut-grid">
+          <div class="shortcut-item"><kbd>Space</kbd><span>Play / Pause</span></div>
+          <div class="shortcut-item"><kbd>I</kbd> / <kbd>O</kbd><span>Set In / Out cut point</span></div>
+          <div class="shortcut-item"><kbd>S</kbd><span>Split clip at playhead</span></div>
+          <div class="shortcut-item"><kbd>M</kbd><span>Quick Mute / Unmute</span></div>
+          <div class="shortcut-item"><kbd>←</kbd> / <kbd>→</kbd><span>Move playhead ±0.5s</span></div>
+          <div class="shortcut-item"><kbd>Drag</kbd><span>Slide SFX / DUB / TXT</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-gap hosting-note-card">
+      <div class="step-head"><span class="badge emerald">Live Hosting Info</span><strong>Full Studio App Online Kaise Chalayein?</strong></div>
+      <p class="muted" style="margin-top:8px;line-height:1.6;">
+        Yeh page GitHub Pages pe hosted visual guide hai. Real video downloading (<code>yt-dlp</code>) aur 9:16 rendering (<code>FFmpeg</code>) ke liye Python backend server chahiye — is repo me <code>Dockerfile</code> aur <code>render.yaml</code> ready hain. Upar <strong>Deploy Live on Render ↗</strong> button dabao, GitHub connect karo, aur 2–3 minute me apna live backend URL mil jayega!
+      </p>
+    </div>
+  </main>
+</body>
+</html>

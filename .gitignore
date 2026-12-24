@@ -1,0 +1,27 @@
+# Python & local env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Personal downloaded videos, voiceovers, custom recordings & exports
+data/videos/*
+data/voiceovers/*
+data/exports/*
+data/clips/*
+data/tmp/*
+data/videos.json
+data/voiceovers.json
+data/exports.json
+data/sfx.json
+data/sfx/sfx_*.webm
+data/sfx/sfx_*.mp3
+data/sfx/sfx_*.wav
+data/sfx/sfx_*.m4a
+data/sfx/sfx_*.ogg
+
+# Keep folder structure
+!data/videos/.gitkeep
+!data/voiceovers/.gitkeep
+!data/exports/.gitkeep
+!data/sfx/.gitkeep

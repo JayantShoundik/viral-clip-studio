@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viral Clip Studio v2 — Multi-Platform Dub &amp; SFX Editor</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">VC</div>
+      <div>
+        <h1>Viral Clip Studio <span class="ver-badge">v2</span></h1>
+        <p class="subtitle">Cut · Merge · Mute/Duck · Drag SFX · Live Indian Dub Preview</p>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Primary navigation">
+      <button class="tab-btn" data-tab="import">1. Import</button>
+      <button class="tab-btn active" data-tab="studio">2. Edit Studio</button>
+      <button class="tab-btn" data-tab="exports">3. Exports <span id="exportsBadge" class="pill-count">0</span></button>
+      <button class="tab-btn" data-tab="guide">? Guide</button>
+    </nav>
+
+    <div class="top-stats">
+      <div class="stat-chip"><span id="statClips">0</span> clips</div>
+      <div class="stat-chip amber"><span id="statSfx">0</span> sfx</div>
+      <div class="stat-chip emerald"><span id="statVo">0</span> dub</div>
+      <div class="stat-chip bold" id="statDuration">0.0s</div>
+      <button id="topPreviewBtn" class="btn accent small">▶ Preview Final</button>
+      <button id="openExportBtn" class="btn primary small">Export MP4</button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- TAB 1: IMPORT -->
+    <section id="tab-import" class="tab-panel">
+      <div class="import-grid">
+        <div class="card">
+          <h2>Download from Any Platform Link</h2>
+          <p class="muted">YouTube, Douyin, Bilibili, TikTok, Instagram, Facebook, X, Vimeo &amp; 1000+ sites.</p>
+          <div class="form-row">
+            <input id="downloadUrl" type="url" placeholder="Paste video link here... (https://...)" />
+          </div>
+          <div class="form-inline">
+            <select id="cookiesBrowser" title="Use browser cookies if a site requires login">
+              <option value="">Cookies: None (default)</option>
+              <option value="chrome">Cookies: Chrome</option>
+              <option value="safari">Cookies: Safari</option>
+              <option value="brave">Cookies: Brave</option>
+              <option value="firefox">Cookies: Firefox</option>
+              <option value="edge">Cookies: Edge</option>
+            </select>
+            <button id="downloadBtn" class="btn primary">Download Video</button>
+          </div>
+          <div id="downloadStatus" class="status-line"></div>
+          <div class="tip-box">
+            <strong>Tip for Chinese / Vietnamese sites:</strong> Login required ho to Chrome me login karke <em>Cookies: Chrome</em> choose karo — ya local file right side me upload kar do.
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Upload Local Video File</h2>
+          <p class="muted">Saved MP4 / MOV / MKV / WebM file yahan direct daalo.</p>
+          <label class="dropzone" for="uploadVideoInput">
+            <input id="uploadVideoInput" type="file" accept="video/*" hidden />
+            <span class="dz-icon">⬆</span>
+            <strong>Click to choose video</strong>
+            <span class="muted">Supports MP4, MOV, MKV, WebM</span>
+          </label>
+          <input id="uploadVideoTitle" type="text" placeholder="Optional title (e.g. Funny China Street Prank)" />
+          <div id="uploadStatus" class="status-line"></div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-head">
+          <h2>Source Video Library</h2>
+          <button id="refreshVideosBtn" class="btn ghost small">Refresh</button>
+        </div>
+        <div id="videoLibrary" class="video-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EDIT STUDIO v2 -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="studio-top-grid">
+        <!-- LEFT: Dual-Mode Player + Always-Visible Audio Controls -->
+        <div class="card player-card">
+          <div class="player-header">
+            <div class="mode-switch" role="tablist">
+              <button id="modeSourceBtn" class="mode-btn active">✂ Source Clip</button>
+              <button id="modePreviewBtn" class="mode-btn">▶ Final Preview <span id="modeClipCount" class="pill-count">0</span></button>
+            </div>
+            <div class="source-pick-wrap">
+              <select id="videoSwitcher" class="compact-select" title="Switch source video"></select>
+              <button id="quickAddFullBtn" class="btn ghost tiny" title="Add entire source video as 1 clip">+ Full</button>
+            </div>
+          </div>
+
+          <div class="player-stage">
+            <video id="sourcePlayer" playsinline preload="metadata"></video>
+            <video id="previewPlayer" playsinline preload="auto" style="display:none;"></video>
+
+            <!-- Live Text Hook Overlay inside Final Preview -->
+            <div id="liveOverlayLayer" class="live-overlay-layer" aria-hidden="true"></div>
+
+            <!-- Live status badge -->
+            <div id="playerBadge" class="player-badge hidden"></div>
+
+            <div id="playerEmpty" class="player-empty">
+              <p id="playerEmptyText">No video loaded yet</p>
+              <button class="btn primary small" data-jump="import">Go to Import →</button>
+            </div>
+          </div>
+
+          <!-- Source Clip Controls (shown in Source mode) -->
+          <div id="sourceControls">
+            <!-- Clickable Waveform Scrubber -->
+            <div class="waveform-wrap" id="waveformWrap" title="Click anywhere on waveform to jump">
+              <div id="waveformSelection" class="waveform-selection"></div>
+              <div id="waveformBars" class="waveform-bars"></div>
+              <div id="waveformHead" class="waveform-head"></div>
+              <span class="wave-hint" id="waveHint">Source waveform</span>
+            </div>
+
+            <div class="trim-bar">
+              <div class="trim-inputs">
+                <button id="srcPlayBtn" class="btn ghost small" title="Play/Pause (Space)">▶</button>
+                <label>In
+                  <input id="inPoint" type="number" step="0.1" min="0" value="0" />
+                </label>
+                <button id="setInBtn" class="btn ghost tiny" title="Shortcut: I">Set I</button>
+                <label>Out
+                  <input id="outPoint" type="number" step="0.1" min="0" value="15" />
+                </label>
+                <button id="setOutBtn" class="btn ghost tiny" title="Shortcut: O">Set O</button>
+                <button id="previewCutBtn" class="btn ghost tiny">Test Cut</button>
+              </div>
+              <button id="addClipBtn" class="btn primary small">+ Add Clip to Timeline</button>
+            </div>
+
+            <div class="quick-opts">
+              <label>Speed
+                <select id="clipSpeed">
+                  <option value="0.75">0.75×</option>
+                  <option value="1" selected>1.0×</option>
+                  <option value="1.15">1.15×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                </select>
+              </label>
+              <label>Clip Vol
+                <input id="clipVol" type="number" step="10" min="0" max="200" value="100" />%
+              </label>
+              <label class="checkbox-label">
+                <input id="clipFlip" type="checkbox" /> Mirror
+              </label>
+              <span id="cutDurPill" class="cut-dur-pill">Cut: 15.0s</span>
+            </div>
+          </div>
+
+          <!-- Always-Visible Original Audio Bar (works LIVE + Export!) -->
+          <div class="audio-bar">
+            <div class="audio-bar-top">
+              <span class="audio-bar-title">Original Video Audio</span>
+              <div class="audio-presets">
+                <button class="btn tiny ghost vol-preset" data-vol="0" title="Mute (M)">🔇 Mute 0%</button>
+                <button class="btn tiny ghost vol-preset" data-vol="15">🔉 Minimal 15%</button>
+                <button class="btn tiny ghost vol-preset" data-vol="45">45%</button>
+                <button class="btn tiny ghost vol-preset" data-vol="100">🔊 100%</button>
+              </div>
+              <span id="masterVolLbl" class="vol-readout">20%</span>
+            </div>
+            <div class="audio-bar-row">
+              <input id="masterVol" type="range" min="0" max="100" value="20" />
+              <label class="checkbox-label duck-toggle" title="Auto-lowers original audio ONLY when your Hindi voiceover speaks">
+                <input id="autoDuckChk" type="checkbox" checked />
+                Auto-Duck on Dub
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Smart Context Inspector -->
+        <div class="card inspector-card">
+          <div class="subtabs">
+            <button class="subtab-btn active" data-subtab="sfx">🔊 SFX</button>
+            <button class="subtab-btn" data-subtab="voice">🎙 Dub</button>
+            <button class="subtab-btn" data-subtab="text">T Text</button>
+            <button class="subtab-btn" data-subtab="moments">✨ Moments</button>
+            <button class="subtab-btn" data-subtab="selected">⚙ Edit</button>
+          </div>
+
+          <!-- SFX SOUNDBOARD -->
+          <div id="subtab-sfx" class="subtab-panel active">
+            <div class="inspector-head-bar">
+              <div>
+                <strong>Drop SFX at Playhead:</strong>
+                <span class="playhead-pill amber" id="sfxPlayheadLbl">0.0s</span>
+              </div>
+              <label class="inline-lbl">Vol
+                <input id="sfxDropVol" type="number" step="10" min="10" max="250" value="120" />%
+              </label>
+            </div>
+            <p class="hint-line">Tip: Neeche timeline pe click karke playhead lagao, phir <strong>+ Drop</strong> dabao. Baad me timeline se drag karke shift bhi kar sakte ho!</p>
+
+            <div class="sfx-upload-row">
+              <label class="btn ghost small">
+                + Upload SFX (.mp3/.wav)
+                <input id="uploadSfxInput" type="file" accept="audio/*" hidden />
+              </label>
+              <button id="recordSfxBtn" class="btn danger ghost small">● Record SFX</button>
+            </div>
+            <div id="sfxStatus" class="status-line compact"></div>
+
+            <div id="sfxBoard" class="sfx-grid"></div>
+          </div>
+
+          <!-- VOICEOVER / INDIAN DUB -->
+          <div id="subtab-voice" class="subtab-panel">
+            <div class="card-inset">
+              <div class="inspector-head-bar">
+                <strong>Record Hindi / Indian Dub</strong>
+                <span class="playhead-pill emerald" id="voPlayheadLbl">@ 0.0s</span>
+              </div>
+              <div class="form-row tight-y">
+                <input id="voNameInput" type="text" placeholder="Label (e.g. Hindi Hook / Punchline)" />
+              </div>
+              <div class="vo-controls">
+                <button id="recordVoBtn" class="btn danger small">● Start Recording</button>
+                <label class="btn ghost small">
+                  + Upload Audio
+                  <input id="uploadVoInput" type="file" accept="audio/*" hidden />
+                </label>
+                <span id="voTimer" class="timer-badge">00:00</span>
+              </div>
+              <div class="vo-opts-row">
+                <label class="checkbox-label">
+                  <input id="voSyncPlay" type="checkbox" checked />
+                  Play muted preview while recording
+                </label>
+                <label class="inline-lbl">Vol
+                  <input id="voDropVol" type="number" step="10" min="10" max="300" value="150" />%
+                </label>
+              </div>
+              <div id="voStatus" class="status-line compact"></div>
+            </div>
+
+            <h4 class="mini-section-title">Saved Voiceovers (Click + Add to drop at playhead)</h4>
+            <div id="voLibraryList" class="item-list compact-list"></div>
+          </div>
+
+          <!-- TEXT HOOKS -->
+          <div id="subtab-text" class="subtab-panel">
+            <div class="card-inset">
+              <div class="inspector-head-bar">
+                <strong>Hook Banner / Caption</strong>
+                <span class="playhead-pill cyan" id="txtPlayheadLbl">@ 0.0s</span>
+              </div>
+              <div class="preset-row" style="margin-bottom:8px;">
+                <button class="btn tiny ghost txt-preset" data-text="WAIT FOR THE END 😂" data-style="pill_yellow" data-color="#0f172a">WAIT FOR END</button>
+                <button class="btn tiny ghost txt-preset" data-text="भाई ये क्या हुआ! 😱" data-style="pill_red" data-color="#ffffff">भाई ये क्या हुआ</button>
+                <button class="btn tiny ghost txt-preset" data-text="LAST TAK DEKHO 🔥" data-style="pill_dark" data-color="#fde047">LAST TAK DEKHO</button>
+              </div>
+              <div class="form-row tight-y">
+                <input id="txtContent" type="text" placeholder="English / Hinglish / हिंदी text..." />
+              </div>
+              <div class="text-opts-grid">
+                <label>Duration (s)
+                  <input id="txtDur" type="number" step="0.5" min="0.5" max="60" value="4" />
+                </label>
+                <label>Position
+                  <select id="txtPos">
+                    <option value="top" selected>Top</option>
+                    <option value="center">Center</option>
+                    <option value="bottom">Bottom</option>
+                  </select>
+                </label>
+                <label>Style
+                  <select id="txtStyle">
+                    <option value="pill_yellow" selected>Yellow Box</option>
+                    <option value="pill_dark">Dark Pill</option>
+                    <option value="pill_red">Red Alert</option>
+                    <option value="outline">Outline Only</option>
+                  </select>
+                </label>
+                <label>Color
+                  <select id="txtColor">
+                    <option value="#0f172a">Black</option>
+                    <option value="#ffffff" selected>White</option>
+                    <option value="#fde047">Yellow</option>
+                    <option value="#fb7185">Pink/Red</option>
+                  </select>
+                </label>
+                <label>Size
+                  <input id="txtSize" type="number" min="32" max="96" value="58" />
+                </label>
+                <div style="display:flex;align-items:flex-end;">
+                  <button id="addTextBtn" class="btn primary small full-w">+ Add</button>
+                </div>
+              </div>
+            </div>
+            <h4 class="mini-section-title">Active Text Banners</h4>
+            <div id="textQuickList" class="item-list compact-list"></div>
+          </div>
+
+          <!-- AUTO VIRAL MOMENTS -->
+          <div id="subtab-moments" class="subtab-panel">
+            <div class="inspector-head-bar">
+              <div>
+                <strong>Auto Viral Moments</strong>
+                <div class="muted" style="font-size:0.75rem;">Loud laughs, impacts &amp; spikes detect karta hai.</div>
+              </div>
+              <div class="inline-controls">
+                <label class="inline-lbl">Len
+                  <input id="detectLen" type="number" min="5" max="60" value="18" />s
+                </label>
+                <button id="detectBtn" class="btn accent small">✨ Find</button>
+              </div>
+            </div>
+            <div id="momentsList" class="moments-list">
+              <p class="muted small-msg">Load a source video and click <strong>✨ Find</strong>.</p>
+            </div>
+          </div>
+
+          <!-- SELECTED ITEM INSPECTOR -->
+          <div id="subtab-selected" class="subtab-panel">
+            <div id="selectedInspector">
+              <p class="muted small-msg">Bottom timeline me kisi bhi <strong>Clip</strong>, <strong>Dub</strong>, <strong>SFX</strong>, ya <strong>Text</strong> block pe click karo — uske saare controls yahan khulenge.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE INTERACTIVE MULTI-TRACK TIMELINE -->
+      <section class="card timeline-dock">
+        <div class="tl-toolbar">
+          <div class="tl-transport">
+            <button id="tlJumpStartBtn" class="btn ghost tiny" title="Jump to start">⏮</button>
+            <button id="tlPlayBtn" class="btn primary small" title="Play / Pause Final Timeline (Space)">▶ Play Final</button>
+            <div class="tl-timecode">
+              <strong id="tlCurTime">00:00.0</strong>
+              <span class="muted">/</span>
+              <span id="tlTotalTime" class="muted">00:00.0</span>
+            </div>
+          </div>
+
+          <div class="tl-actions">
+            <button id="tlSplitBtn" class="btn ghost tiny" title="Split clip at playhead (S)">✂ Split at Playhead</button>
+            <button id="tlJumpPrevBtn" class="btn ghost tiny" title="-0.5s (←)">-0.5s</button>
+            <button id="tlJumpNextBtn" class="btn ghost tiny" title="+0.5s (→)">+0.5s</button>
+            <label class="inline-lbl">Zoom
+              <select id="tlZoom" class="tiny-select">
+                <option value="1" selected>Fit</option>
+                <option value="1.5">1.5×</option>
+                <option value="2.2">2.2×</option>
+                <option value="3.5">3.5×</option>
+              </select>
+            </label>
+            <button id="clearTimelineBtn" class="btn danger ghost tiny">Clear All</button>
+          </div>
+        </div>
+
+        <div class="tl-scroll-area" id="tlScrollArea">
+          <div class="tl-canvas" id="tlCanvas">
+            <!-- Time Ruler -->
+            <div class="tl-row ruler-row">
+              <div class="tl-track-label">TIME</div>
+              <div class="tl-track-area ruler-area" id="tlRuler" title="Click or drag to move playhead"></div>
+            </div>
+
+            <!-- VID Track -->
+            <div class="tl-row">
+              <div class="tl-track-label vid">VID</div>
+              <div class="tl-track-area" id="trackVideo"></div>
+            </div>
+
+            <!-- DUB Track -->
+            <div class="tl-row">
+              <div class="tl-track-label emerald">DUB</div>
+              <div class="tl-track-area" id="trackVo"></div>
+            </div>
+
+            <!-- SFX Track -->
+            <div class="tl-row">
+              <div class="tl-track-label amber">SFX</div>
+              <div class="tl-track-area" id="trackSfx"></div>
+            </div>
+
+            <!-- TXT Track -->
+            <div class="tl-row">
+              <div class="tl-track-label cyan">TXT</div>
+              <div class="tl-track-area" id="trackText"></div>
+            </div>
+
+            <!-- Full-height Playhead Needle -->
+            <div class="tl-playhead" id="tlPlayhead">
+              <div class="tl-playhead-cap" id="tlPlayheadCap">0.0s</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tl-footer-hint">
+          <span>Shortcuts: <kbd>Space</kbd> Play/Pause · <kbd>I</kbd>/<kbd>O</kbd> Set In/Out · <kbd>S</kbd> Split Clip · <kbd>M</kbd> Mute Original · <kbd>←</kbd>/<kbd>→</kbd> Nudge 0.5s</span>
+          <span class="muted">Drag <strong>SFX / DUB / TXT</strong> blocks horizontally to adjust exact timing!</span>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB 3: EXPORTS -->
+    <section id="tab-exports" class="tab-panel">
+      <div class="export-grid">
+        <div class="card">
+          <h2>Render Final Short / Reel</h2>
+          <p class="muted">Jo aapne Final Preview me dekha/suna — wahi exact H.264/AAC MP4 me export hoga.</p>
+
+          <div class="form-row">
+            <label>Output File Name
+              <input id="exportTitle" type="text" value="my_viral_short" placeholder="e.g. china_prank_hindi_dub" />
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>Format / Aspect Ratio
+              <select id="exportAspect">
+                <option value="9:16_blur" selected>9:16 Vertical — Blurred Background Fit (Best for Landscape!)</option>
+                <option value="9:16_crop">9:16 Vertical — Center Crop Fill (1080×1920)</option>
+                <option value="1:1">1:1 Square (1080×1080)</option>
+                <option value="16:9">16:9 Landscape (1920×1080)</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="exportSummary" class="summary-box"></div>
+          <button id="renderBtn" class="btn primary full-w big">🚀 Render Final MP4</button>
+          <div id="renderStatus" class="status-line"></div>
+        </div>
+
+        <div class="card">
+          <h2>Latest Rendered Output</h2>
+          <div id="latestExportBox" class="latest-export">
+            <p class="muted">Render karne ke baad video preview aur download button yahan dikhega.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-head">
+          <h2>Export History</h2>
+          <button id="refreshExportsBtn" class="btn ghost small">Refresh</button>
+        </div>
+        <div id="exportsList" class="exports-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VISUAL HOW-TO GUIDE -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="guide-hero card">
+        <div>
+          <span class="badge emerald">Visual Workflow Guide</span>
+          <h2 class="guide-title">Viral Clip Studio Kaise Use Karein? (5 Simple Steps)</h2>
+          <p class="muted" style="max-width:680px;margin-top:6px;">
+            China / Vietnam / YouTube ke bade video ko uthao → best moments cut &amp; merge karo → original sound mute/duck karo → apna Hindi dub &amp; funny SFX lagao → 9:16 Reels/Shorts export karo!
+          </p>
+        </div>
+        <button class="btn primary" data-jump="studio">Open Edit Studio →</button>
+      </div>
+
+      <!-- Visual Pipeline Flow -->
+      <div class="guide-flow">
+        <div class="flow-step">
+          <div class="flow-num">1</div>
+          <div class="flow-icon">📥</div>
+          <strong>Import Video</strong>
+          <span>Link paste ya MP4 upload</span>
+        </div>
+        <div class="flow-arrow">➜</div>
+        <div class="flow-step">
+          <div class="flow-num">2</div>
+          <div class="flow-icon">✂️</div>
+          <strong>Cut &amp; Merge</strong>
+          <span>Waveform / Viral Moments</span>
+        </div>
+        <div class="flow-arrow">➜</div>
+        <div class="flow-step">
+          <div class="flow-num">3</div>
+          <div class="flow-icon">🔇</div>
+          <strong>Mute / Duck</strong>
+          <span>Original sound 0–15%</span>
+        </div>
+        <div class="flow-arrow">➜</div>
+        <div class="flow-step">
+          <div class="flow-num">4</div>
+          <div class="flow-icon">🎙️🔊</div>
+          <strong>Dub + SFX</strong>
+          <span>Timeline pe drag &amp; drop</span>
+        </div>
+        <div class="flow-arrow">➜</div>
+        <div class="flow-step">
+          <div class="flow-num">5</div>
+          <div class="flow-icon">🚀</div>
+          <strong>9:16 Export</strong>
+          <span>Reels / Shorts ready MP4</span>
+        </div>
+      </div>
+
+      <!-- Interactive Visual Map of Timeline -->
+      <div class="card section-gap">
+        <div class="card-head">
+          <div>
+            <h3>Visual Map: Timeline &amp; Sound Timing Kaise Set Karein</h3>
+            <p class="muted">Number type karne ki zarurat nahi — red playhead move karo aur SFX/Dub blocks ko seedha drag karo!</p>
+          </div>
+          <span class="badge amber">Exact Beat Sync</span>
+        </div>
+
+        <div class="guide-mock-tl">
+          <div class="mock-needle" style="left:41%;">
+            <span class="mock-needle-cap">4.2s Playhead</span>
+          </div>
+
+          <div class="mock-row">
+            <span class="mock-lbl">TIME</span>
+            <div class="mock-lane mock-ruler">
+              <span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span>
+            </div>
+          </div>
+          <div class="mock-row">
+            <span class="mock-lbl vid">VID</span>
+            <div class="mock-lane">
+              <div class="mock-block vid" style="left:0%;width:52%;">Clip #1 · Prank Start (5.2s)</div>
+              <div class="mock-block vid2" style="left:53%;width:45%;">Clip #2 · Twist! ⇄ Mirror (4.5s)</div>
+            </div>
+          </div>
+          <div class="mock-row">
+            <span class="mock-lbl dub">DUB</span>
+            <div class="mock-lane">
+              <div class="mock-block dub" style="left:8%;width:30%;">🎙 "Bhai ye dekho!" (3.0s)</div>
+              <div class="mock-block dub" style="left:58%;width:28%;">🎙 "Ohhh bhai!" (2.8s)</div>
+            </div>
+          </div>
+          <div class="mock-row">
+            <span class="mock-lbl sfx">SFX</span>
+            <div class="mock-lane">
+              <div class="mock-block sfx" style="left:41%;width:18%;">🔊 HAAA?! ↔ drag</div>
+              <div class="mock-block sfx" style="left:82%;width:16%;">🔊 Faat ↔ drag</div>
+            </div>
+          </div>
+          <div class="mock-row">
+            <span class="mock-lbl txt">TXT</span>
+            <div class="mock-lane">
+              <div class="mock-block txt" style="left:0%;width:42%;">T WAIT FOR THE END 😂</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-callout-row">
+          <div class="callout-card">
+            <strong class="text-rose">1. Red Playhead Move Karo</strong>
+            <p class="muted">Time ruler pe click/drag karo jahan exact reaction ya joke ho (e.g. <code>4.2s</code>).</p>
+          </div>
+          <div class="callout-card">
+            <strong class="text-amber">2. SFX Drop &amp; Drag Karo</strong>
+            <p class="muted">SFX tab me <code>+ Drop @ PH</code> dabao → yellow block wahi lagega. Left/Right drag karke perfect timing milao.</p>
+          </div>
+          <div class="callout-card">
+            <strong class="text-emerald">3. Live Suno (Preview Final)</strong>
+            <p class="muted"><code>▶ Play Final</code> dabake video + apna dub + SFX + muted audio saath suno export se pehle!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Audio Ducking Comparison -->
+      <div class="guide-two-col section-gap">
+        <div class="card">
+          <h3>Original Audio Mute / Auto-Duck Visual</h3>
+          <p class="muted" style="margin-bottom:12px;">Player ke neeche wala bar live preview aur final MP4 dono pe kaam karta hai.</p>
+
+          <div class="duck-demo">
+            <div class="duck-row">
+              <span class="duck-name">🔇 Mute 0%</span>
+              <div class="duck-bar-bg"><div class="duck-bar muted" style="width:2%;"></div></div>
+              <span class="muted">Full Hindi Dub</span>
+            </div>
+            <div class="duck-row">
+              <span class="duck-name">🔉 Minimal 15%</span>
+              <div class="duck-bar-bg"><div class="duck-bar minimal" style="width:18%;"></div></div>
+              <span class="muted">Best for Reactions</span>
+            </div>
+            <div class="duck-row">
+              <span class="duck-name">✨ Auto-Duck</span>
+              <div class="duck-bar-bg duck-wave">
+                <span style="height:75%;"></span><span style="height:78%;"></span>
+                <span class="dip" style="height:18%;"></span><span class="dip" style="height:16%;"></span><span class="dip" style="height:18%;"></span>
+                <span style="height:80%;"></span><span style="height:72%;"></span>
+              </div>
+              <span class="muted">Dips ONLY during Dub</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Keyboard Shortcuts Cheat-Sheet</h3>
+          <p class="muted" style="margin-bottom:12px;">Edit Studio me fast cutting aur timing ke liye:</p>
+          <div class="shortcut-grid">
+            <div class="shortcut-item"><kbd>Space</kbd><span>Play / Pause</span></div>
+            <div class="shortcut-item"><kbd>I</kbd> / <kbd>O</kbd><span>Set In / Out cut point</span></div>
+            <div class="shortcut-item"><kbd>S</kbd><span>Split clip at playhead</span></div>
+            <div class="shortcut-item"><kbd>M</kbd><span>Quick Mute / Unmute original</span></div>
+            <div class="shortcut-item"><kbd>←</kbd> / <kbd>→</kbd><span>Move playhead ±0.5s</span></div>
+            <div class="shortcut-item"><kbd>Drag</kbd><span>Slide SFX / DUB / TXT blocks</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed 5 Steps Cards -->
+      <div class="guide-steps-grid section-gap">
+        <div class="card guide-step-card">
+          <div class="step-head"><span class="badge">Step 1</span><strong>Video Lao</strong></div>
+          <p class="muted">YouTube, Douyin, Bilibili, TikTok, Instagram link paste karo (login site ho to <em>Cookies: Chrome</em> select karo), ya direct local MP4 upload karo.</p>
+          <button class="btn ghost small" data-jump="import">Go to Import →</button>
+        </div>
+        <div class="card guide-step-card">
+          <div class="step-head"><span class="badge">Step 2</span><strong>Best Clips Nikalo</strong></div>
+          <p class="muted">Source waveform ke loud spikes pe click karo ya <strong>✨ Moments</strong> se auto suggestions lo. Added clips pe green <strong>✓ Added</strong> badge dikhega.</p>
+          <button class="btn ghost small" data-jump="studio">Open Cutter →</button>
+        </div>
+        <div class="card guide-step-card">
+          <div class="step-head"><span class="badge">Step 3</span><strong>Original Sound Control</strong></div>
+          <p class="muted">Player ke neeche <strong>Mute 0%</strong> ya <strong>Minimal 15%</strong> set karo, aur <strong>Auto-Duck on Dub</strong> ON rakho. Kisi ek clip ko mute karna ho to <strong>⚙ Edit</strong> tab use karo.</p>
+          <button class="btn ghost small" data-jump="studio">Try Audio Bar →</button>
+        </div>
+        <div class="card guide-step-card">
+          <div class="step-head"><span class="badge">Step 4</span><strong>Apna Creativity &amp; Dub</strong></div>
+          <p class="muted"><strong>🎙 Dub</strong> me video dekhte-dekhte apna Hindi voiceover record karo. <strong>🔊 SFX</strong> se <em>HAAA?!</em>, <em>Faat</em>, <em>Laugh</em> ya custom meme sounds add karke timeline pe drag karo.</p>
+          <button class="btn ghost small" data-jump="studio">Add SFX / Dub →</button>
+        </div>
+        <div class="card guide-step-card">
+          <div class="step-head"><span class="badge">Step 5</span><strong>Preview &amp; Export</strong></div>
+          <p class="muted"><strong>▶ Final Preview</strong> me check karke <strong>3. Exports</strong> me <em>9:16 Blurred Background Fit</em> choose karo (landscape foreign videos ko Shorts/Reels banane ke liye best!).</p>
+          <button class="btn primary small" data-jump="exports">Go to Exports →</button>
+        </div>
+        <div class="card guide-step-card hosting-note-card">
+          <div class="step-head"><span class="badge emerald">Hosting Note</span><strong>GitHub &amp; Live URL</strong></div>
+          <p class="muted">GitHub Pages sirf static HTML host karta hai; FFmpeg + yt-dlp backend ke liye repo me <code>Dockerfile</code> aur <code>render.yaml</code> ready hain. Render/Railway se GitHub connect karte hi live URL mil jata hai (local Mac pe sabse fast chalta hai).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

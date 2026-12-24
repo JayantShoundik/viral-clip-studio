@@ -20,8 +20,12 @@ python3 -m venv .venv
 ```
 Open **http://127.0.0.1:8765** *(requires `ffmpeg` installed on your machine).*
 
-## 🌐 Host Live (Full App with FFmpeg + yt-dlp)
-GitHub Pages only serves static HTML/CSS/JS — it cannot run Python/FFmpeg/yt-dlp. To host the full working backend online:
+## 🌐 Live Links
+- **Full Live Studio (Render — Docker + FFmpeg + yt-dlp):** https://viral-clip-studio-hbnz.onrender.com
+- **Visual Guide (GitHub Pages):** https://jayantshoundik.github.io/viral-clip-studio/
+
+## Host Your Own Copy (Optional)
+GitHub Pages only serves static HTML/CSS/JS — it cannot run Python/FFmpeg/yt-dlp. To host your own copy:
 
 ### Option A: Render (Free Docker Service)
 1. Push this repo to GitHub.

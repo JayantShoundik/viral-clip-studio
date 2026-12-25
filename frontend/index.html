@@ -43,20 +43,25 @@
           <div class="form-row">
             <input id="downloadUrl" type="url" placeholder="Paste video link here... (https://...)" />
           </div>
-          <div class="form-inline">
-            <select id="cookiesBrowser" title="Use browser cookies if a site requires login">
+          <div class="form-inline" style="flex-wrap:wrap;">
+            <select id="cookiesBrowser" title="Use cookies only if a site requires login">
               <option value="">Cookies: None (default)</option>
+              <option value="file">Cookies: Uploaded cookies.txt</option>
               <option value="chrome">Cookies: Chrome</option>
               <option value="safari">Cookies: Safari</option>
               <option value="brave">Cookies: Brave</option>
               <option value="firefox">Cookies: Firefox</option>
               <option value="edge">Cookies: Edge</option>
             </select>
+            <label class="btn ghost small" title="Upload Netscape cookies.txt for cloud servers (Render)">
+              + cookies.txt
+              <input id="uploadCookiesInput" type="file" accept=".txt" hidden />
+            </label>
             <button id="downloadBtn" class="btn primary">Download Video</button>
           </div>
           <div id="downloadStatus" class="status-line"></div>
-          <div class="tip-box">
-            <strong>Tip for Chinese / Vietnamese sites:</strong> Login required ho to Chrome me login karke <em>Cookies: Chrome</em> choose karo — ya local file right side me upload kar do.
+          <div class="tip-box" id="cookiesTipBox">
+            <strong>Tip:</strong> Pehle <em>Cookies: None</em> se try karo. Online server (Render) pe Chrome cookies available nahi hote — agar YouTube/Douyin bot-check ya login maange to <em>cookies.txt</em> upload karo ya right side se MP4 upload kar do.
           </div>
         </div>
 

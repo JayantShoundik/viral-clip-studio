@@ -73,11 +73,52 @@ def make_thumbnail(video_path: Path, thumb_path: Path, at_sec: float = 1.0) -> N
         ], timeout=30)
 
 
+def detect_local_browsers() -> list[str]:
+    """Return browsers whose cookie directories exist on this machine/server."""
+    home = Path.home()
+    checks = {
+        "chrome": [
+            home / "Library/Application Support/Google/Chrome",
+            home / ".config/google-chrome",
+        ],
+        "safari": [
+            home / "Library/Cookies/Cookies.binarycookies",
+            home / "Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
+        ],
+        "brave": [
+            home / "Library/Application Support/BraveSoftware/Brave-Browser",
+            home / ".config/BraveSoftware/Brave-Browser",
+        ],
+        "firefox": [
+            home / "Library/Application Support/Firefox/Profiles",
+            home / ".mozilla/firefox",
+        ],
+        "edge": [
+            home / "Library/Application Support/Microsoft Edge",
+            home / ".config/microsoft-edge",
+        ],
+    }
+    available = []
+    for name, paths in checks.items():
+        found = False
+        for p in paths:
+            try:
+                if p.exists():
+                    found = True
+                    break
+            except OSError:
+                continue
+        if found:
+            available.append(name)
+    return available
+
+
 def download_video(
     url: str,
     videos_dir: Path,
     ytdlp_bin: str,
     cookies_browser: str = "",
+    cookies_file: Path | None = None,
 ) -> dict[str, Any]:
     vid_id = uuid.uuid4().hex[:10]
     out_tmpl = str(videos_dir / f"{vid_id}.%(ext)s")
@@ -92,8 +133,17 @@ def download_video(
         "--no-warnings",
         "-o", out_tmpl,
     ]
-    if cookies_browser and cookies_browser in {"chrome", "safari", "firefox", "edge", "brave"}:
-        cmd.extend(["--cookies-from-browser", cookies_browser])
+    local_browsers = set(detect_local_browsers())
+    req_browser = (cookies_browser or "").strip().lower()
+
+    if cookies_file and cookies_file.exists():
+        cmd.extend(["--cookies", str(cookies_file)])
+    elif req_browser in local_browsers:
+        cmd.extend(["--cookies-from-browser", req_browser])
+    elif req_browser and req_browser != "file":
+        # Cloud server (e.g. Render Linux Docker) has no desktop Chrome/Safari cookies.
+        # Proceed cleanly without --cookies-from-browser instead of crashing immediately.
+        pass
     cmd.append(url)
 
     run_cmd(cmd, timeout=300)

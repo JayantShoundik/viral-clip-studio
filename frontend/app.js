@@ -201,13 +201,15 @@ function setPlayerMode(mode) {
 
 // --- Load All Data ---
 async function loadAll() {
-  const [videos, sfx, sfxCategories, voiceovers, exports] = await Promise.all([
+  const [health, videos, sfx, sfxCategories, voiceovers, exports] = await Promise.all([
+    api("/api/health").catch(() => ({ available_browsers: [], has_cookies_file: false })),
     api("/api/videos"),
     api("/api/sfx"),
     api("/api/sfx/categories"),
     api("/api/voiceovers"),
     api("/api/exports"),
   ]);
+  updateCookiesDropdown(health.available_browsers || [], Boolean(health.has_cookies_file));
   state.videos = videos;
   state.sfx = sfx;
   state.sfxCategories = sfxCategories;
@@ -387,6 +389,48 @@ window.deleteVideo = async function (id) {
   renderAllStudio();
   saveDraft();
 };
+
+function updateCookiesDropdown(availableBrowsers, hasCookiesFile) {
+  const sel = $("#cookiesBrowser");
+  if (!sel) return;
+  const avail = new Set(availableBrowsers || []);
+  const labels = { chrome: "Chrome", safari: "Safari", brave: "Brave", firefox: "Firefox", edge: "Edge" };
+  let opts = `<option value="">Cookies: None (recommended)</option>`;
+  if (hasCookiesFile) opts += `<option value="file">Cookies: Uploaded cookies.txt ✓</option>`;
+  for (const [k, label] of Object.entries(labels)) {
+    if (avail.has(k)) {
+      opts += `<option value="${k}">Cookies: ${label} (local)</option>`;
+    }
+  }
+  const prev = sel.value;
+  sel.innerHTML = opts;
+  if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  else if (hasCookiesFile) sel.value = "file";
+  else sel.value = "";
+
+  const tip = $("#cookiesTipBox");
+  if (tip && avail.size === 0) {
+    tip.innerHTML = `<strong>Online server (Render):</strong> Is server pe Chrome cookies nahi hote, isliye <em>Cookies: None</em> automatic default hai. Agar koi video login/bot-check maange to <em>+ cookies.txt</em> upload karo ya right side se MP4 upload kar do.`;
+  }
+}
+
+$("#uploadCookiesInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    await api("/api/cookies/upload", { method: "POST", body: fd });
+    const health = await api("/api/health");
+    updateCookiesDropdown(health.available_browsers || [], true);
+    $("#cookiesBrowser").value = "file";
+    setStatus("#downloadStatus", "cookies.txt uploaded! Ab Download Video click karo.", "ok");
+    toast("cookies.txt saved");
+    e.target.value = "";
+  } catch (err) {
+    setStatus("#downloadStatus", err.message, "error");
+  }
+});
 
 // --- Download & Upload ---
 $("#downloadBtn").addEventListener("click", async () => {

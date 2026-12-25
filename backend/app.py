@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from media import (
+    detect_local_browsers,
     detect_viral_moments,
     download_video,
     extract_waveform_bars,
@@ -37,6 +38,7 @@ VIDEOS_META = DATA_DIR / "videos.json"
 SFX_META = DATA_DIR / "sfx.json"
 VO_META = DATA_DIR / "voiceovers.json"
 EXPORTS_META = DATA_DIR / "exports.json"
+COOKIES_FILE = DATA_DIR / "cookies.txt"
 
 YTDLP_BIN = str(ROOT / ".venv" / "bin" / "yt-dlp") if (ROOT / ".venv" / "bin" / "yt-dlp").exists() else (shutil.which("yt-dlp") or "yt-dlp")
 
@@ -140,14 +142,35 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    browsers = detect_local_browsers()
     return {
         "ok": True,
         "ytdlp_ready": Path(YTDLP_BIN).exists(),
+        "available_browsers": browsers,
+        "has_cookies_file": COOKIES_FILE.exists(),
         "videos": len(_read_json(VIDEOS_META)),
         "sfx": len(_read_json(SFX_META)),
         "voiceovers": len(_read_json(VO_META)),
         "exports": len(_read_json(EXPORTS_META)),
     }
+
+
+@app.post("/api/cookies/upload")
+async def upload_cookies(file: UploadFile = File(...)) -> dict[str, Any]:
+    raw = await file.read()
+    if len(raw) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="cookies.txt file is too large.")
+    text = raw.decode("utf-8", errors="ignore")
+    if "\t" not in text and "Netscape" not in text:
+        raise HTTPException(status_code=400, detail="Valid Netscape-format cookies.txt upload karo.")
+    COOKIES_FILE.write_bytes(raw)
+    return {"ok": True, "has_cookies_file": True}
+
+
+@app.delete("/api/cookies")
+def delete_cookies() -> dict[str, Any]:
+    COOKIES_FILE.unlink(missing_ok=True)
+    return {"ok": True, "has_cookies_file": False}
 
 
 @app.get("/api/videos")
@@ -160,18 +183,25 @@ def api_download(req: DownloadRequest) -> dict[str, Any]:
     url = req.url.strip()
     if not url or not (url.startswith("http://") or url.startswith("https://")):
         raise HTTPException(status_code=400, detail="Valid http/https video link daalo (YouTube, Bilibili, Douyin, TikTok, Instagram, etc.).")
+    use_browser = req.cookies_browser.strip().lower()
+    use_file = COOKIES_FILE if (use_browser == "file" and COOKIES_FILE.exists()) else None
     try:
         entry = download_video(
             url=url,
             videos_dir=VIDEOS_DIR,
             ytdlp_bin=YTDLP_BIN,
-            cookies_browser=req.cookies_browser.strip().lower(),
+            cookies_browser=use_browser,
+            cookies_file=use_file,
         )
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Download failed. Is site pe cookies lag sakte hain ya link blocked hai — local video upload bhi kar sakte ho. Error: {exc}",
-        )
+        err_s = str(exc)
+        if "Sign in to confirm" in err_s or "bot" in err_s.lower():
+            hint = "YouTube ne cloud IP pe bot-check lagaya hai — 'cookies.txt' upload karke try karo ya right side se local MP4 file upload karo."
+        elif "cookies" in err_s.lower():
+            hint = "Is cloud server pe Chrome cookies available nahi hain — 'Cookies: None' rakho ya 'cookies.txt' upload karo."
+        else:
+            hint = "Download failed. Agar link blocked hai to right side se local MP4 upload kar sakte ho."
+        raise HTTPException(status_code=500, detail=f"{hint} Error: {err_s}")
     entry["created_at"] = int(time.time())
     items = _read_json(VIDEOS_META)
     items.insert(0, entry)
